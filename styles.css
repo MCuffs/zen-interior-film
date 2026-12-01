@@ -88,17 +88,6 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   gap: clamp(32px, 6vw, 96px); align-items: center;
   padding-block: clamp(56px, 8vw, 112px) clamp(72px, 9vw, 128px);
 }
-.beams { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
-.beams i {
-  position: absolute; top: -30%; height: 170%; width: 15vw; min-width: 120px;
-  background: linear-gradient(180deg, rgba(70, 60, 48, 0.075), rgba(70, 60, 48, 0.015) 62%, transparent);
-  transform: skewX(-21deg); filter: blur(26px);
-  animation: drift 16s ease-in-out infinite alternate;
-}
-.beams i:nth-child(1) { left: 48%; }
-.beams i:nth-child(2) { left: 66%; width: 8vw; opacity: .8; animation-delay: -5s; }
-.beams i:nth-child(3) { left: 82%; width: 19vw; opacity: .55; animation-delay: -9s; }
-@keyframes drift { from { translate: -3vw 0; opacity: .65; } to { translate: 3vw 0; opacity: 1; } }
 
 .hero h1 {
   font-size: clamp(44px, 7.4vw, 104px);
@@ -279,7 +268,6 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  .beams i { animation: none; }
   * { transition: none !important; }
 }
 
