@@ -35,6 +35,7 @@ body {
   -webkit-font-smoothing: antialiased;
   overflow-x: hidden;
 }
+[hidden] { display: none !important; }
 img { display: block; max-width: 100%; }
 a { color: inherit; text-decoration: none; }
 ul, ol { list-style: none; margin: 0; padding: 0; }
@@ -319,7 +320,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 /* 카카오톡 연결 안내 */
 .hint { font-size: 13px; color: var(--mute); line-height: 1.6; }
 div.status { display: grid; gap: 12px; }
-.status textarea { min-height: 0; font-size: 13px; line-height: 1.6; color: var(--mute); border: 1px solid var(--line); padding: 10px 12px; background: var(--ink); resize: none; }
+.form .status textarea { min-height: 0; box-shadow: none; font-size: 13px; line-height: 1.6; color: var(--mute); border: 1px solid var(--line); padding: 10px 12px; background: var(--ink); resize: none; }
 
 
 /* 모션: 첫 화면은 순서대로 떠오르고, 아래 구역은 화면에 들어올 때 나타난다 */
