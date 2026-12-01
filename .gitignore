@@ -4,3 +4,6 @@
 images/bg-wood.jpg
 images/bg-wood-mobile.jpg
 .DS_Store
+*요청서.html
+# 시공 범위 이미지는 webp로 줄인 것만 올린다
+images/scope-*.jpg
