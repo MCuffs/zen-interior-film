@@ -360,3 +360,5 @@ div.status { display: grid; gap: 12px; }
   .js .rv, .js .rv.img { opacity: 1; transform: none; clip-path: none; }
   .js .process ol::before, .js .process li::before { transform: none; }
 }
+/* 안내 상자는 누른 즉시 보여야 하므로 스크롤 모션에서 뺀다 */
+.js .status.rv { opacity: 1; transform: none; transition: none; }
