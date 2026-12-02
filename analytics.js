@@ -10,12 +10,12 @@
     appId: "bf3cbe2924d54178ac5f9b6fe100a98f",
     serverUrl: "https://ae-demo-receiver.thinkingai.io",
     autoTrack: { pageShow: true, pageHide: true },
+    // 초기화와 동시에 나가는 자동 이벤트에도 붙도록 공통 속성을 여기서 넣는다
+    superProperties: {
+      site: "zen-interior-film",
+      platform: window.matchMedia("(max-width: 960px)").matches ? "모바일웹" : "PC웹",
+    },
     showLog: false,
-  });
-
-  ta.setSuperProperties({
-    site: "zen-interior-film",
-    platform: window.matchMedia("(max-width: 960px)").matches ? "모바일웹" : "PC웹",
   });
 
   // 페이지 조회
