@@ -8,13 +8,31 @@
 
   // 자동 접속(봇) 표시: 확실한 신호만 본다. 값이 비어 있으면 사람으로 본다.
   var ua = navigator.userAgent || "";
-  var autoSignal = navigator.webdriver ? "webdriver"
-    : /headless|bot|crawl|spider|lighthouse|preview/i.test(ua) ? "ua"
-    : (/iphone|android.*mobile/i.test(ua) && Math.max(screen.width, screen.height) >= 1600) ? "화면 크기 불일치"
-    : "";
   var timeZone = "";
   try { timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch (error) { timeZone = ""; }
+  var noLanguage = !navigator.language && !(navigator.languages && navigator.languages.length);
+  var autoSignal = navigator.webdriver ? "webdriver"
+    : /headless|bot|crawl|spider|lighthouse|preview|dataprovider|facebookexternalhit|meta-external|scrap|monitor|python|curl|wget/i.test(ua) ? "ua"
+    : (/iphone|android.*mobile/i.test(ua) && Math.max(screen.width, screen.height) >= 1600) ? "화면 크기 불일치"
+    // 일반 사용자 기기는 시간대가 UTC인 경우가 드물다. 서버에서 띄운 브라우저가 주로 이 값이다.
+    : /^(utc|etc\/utc|etc\/gmt|gmt)$/i.test(timeZone) ? "시간대 UTC"
+    : noLanguage ? "언어 없음"
+    : "";
   var host = location.hostname;
+
+  // 시간대 구분: 국내 고객 대상 사이트라, 분석할 때 해외 시간대 접속을 따로 떼어 볼 수 있게 한다.
+  // 해외 시간대라고 봇으로 단정하지는 않는다.
+  var region = !timeZone ? "알 수 없음" : timeZone === "Asia/Seoul" ? "국내" : "해외";
+
+  // 내부(운영자) 접속 표시: 주소에 ?internal=1 을 한 번 붙여 열면 이 브라우저에 기억해 두고,
+  // ?internal=0 으로 열면 지운다. ?check=1 은 그 한 번만 내부로 본다.
+  var isInternal = false;
+  try {
+    var query = new URLSearchParams(location.search);
+    if (query.get("internal") === "1") localStorage.setItem("zen_internal", "1");
+    if (query.get("internal") === "0") localStorage.removeItem("zen_internal");
+    isInternal = localStorage.getItem("zen_internal") === "1" || query.get("check") === "1";
+  } catch (error) { isInternal = false; }
 
   ta.init({
     appId: "bf3cbe2924d54178ac5f9b6fe100a98f",
@@ -27,6 +45,8 @@
       is_automated: Boolean(autoSignal),
       auto_signal: autoSignal,
       browser_timezone: timeZone,
+      timezone_region: region,
+      is_internal: isInternal,
       env: (host === "localhost" || host === "127.0.0.1") ? "로컬 테스트" : "운영",
     },
     showLog: false,
