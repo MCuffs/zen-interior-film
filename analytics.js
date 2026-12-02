@@ -6,6 +6,16 @@
   var ta = window.thinkingdata;
   window.ta = ta;
 
+  // 자동 접속(봇) 표시: 확실한 신호만 본다. 값이 비어 있으면 사람으로 본다.
+  var ua = navigator.userAgent || "";
+  var autoSignal = navigator.webdriver ? "webdriver"
+    : /headless|bot|crawl|spider|lighthouse|preview/i.test(ua) ? "ua"
+    : (/iphone|android.*mobile/i.test(ua) && Math.max(screen.width, screen.height) >= 1600) ? "화면 크기 불일치"
+    : "";
+  var timeZone = "";
+  try { timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch (error) { timeZone = ""; }
+  var host = location.hostname;
+
   ta.init({
     appId: "bf3cbe2924d54178ac5f9b6fe100a98f",
     serverUrl: "https://ae-demo-receiver.thinkingai.io",
@@ -14,6 +24,10 @@
     superProperties: {
       site: "zen-interior-film",
       platform: window.matchMedia("(max-width: 960px)").matches ? "모바일웹" : "PC웹",
+      is_automated: Boolean(autoSignal),
+      auto_signal: autoSignal,
+      browser_timezone: timeZone,
+      env: (host === "localhost" || host === "127.0.0.1") ? "로컬 테스트" : "운영",
     },
     showLog: false,
   });
