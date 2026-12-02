@@ -1,0 +1,120 @@
+// AE(ThinkingData) 수집 코드
+// 프로젝트: ae-demo 103 「ms 테스트 프로젝트」
+// 이름, 연락처, 문의 내용 같은 개인정보는 보내지 않는다.
+(function () {
+  if (!window.thinkingdata) return;
+  var ta = window.thinkingdata;
+  window.ta = ta;
+
+  ta.init({
+    appId: "bf3cbe2924d54178ac5f9b6fe100a98f",
+    serverUrl: "https://ae-demo-receiver.thinkingai.io",
+    autoTrack: { pageShow: true, pageHide: true },
+    showLog: false,
+  });
+
+  ta.setSuperProperties({
+    site: "zen-interior-film",
+    platform: window.matchMedia("(max-width: 960px)").matches ? "모바일웹" : "PC웹",
+  });
+
+  // 페이지 조회
+  ta.quick("autoTrack");
+
+  var track = function (name, props) {
+    try { ta.track(name, props || {}); } catch (error) { /* 수집 실패가 화면 동작을 막지 않게 한다 */ }
+  };
+  var sectionOf = function (el) {
+    var sec = el.closest("section[id], section, header, footer, nav");
+    if (!sec) return "기타";
+    if (sec.id) return sec.id;
+    if (sec.classList.contains("hero")) return "hero";
+    if (sec.classList.contains("vows")) return "vows";
+    if (sec.classList.contains("head")) return "header";
+    if (sec.classList.contains("dock")) return "dock";
+    if (sec.classList.contains("foot-bar")) return "footer";
+    return sec.tagName.toLowerCase();
+  };
+
+  // 구역 조회: 각 구역이 화면에 처음 들어올 때 한 번
+  if ("IntersectionObserver" in window) {
+    var order = { hero: 1, about: 2, scope: 3, works: 4, process: 5, contact: 6 };
+    var seen = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (!entry.isIntersecting) return;
+        var name = entry.target.id || "hero";
+        track("section_view", { section: name, section_order: order[name] || 0 });
+        seen.unobserve(entry.target);
+      });
+    }, { threshold: 0.25 });
+    document.querySelectorAll(".hero, #about, #scope, #works, #process, #contact").forEach(function (el) { seen.observe(el); });
+  }
+
+  // 링크·버튼 누름: 상담 채널은 contact_click, 그 밖의 이동은 cta_click
+  document.addEventListener("click", function (event) {
+    var link = event.target.closest("a");
+    if (!link) return;
+    var href = link.getAttribute("href") || "";
+    var place = sectionOf(link);
+    var channel = href.indexOf("pf.kakao.com") > -1 ? "카카오톡"
+      : href.indexOf("tel:") === 0 ? "전화"
+      : href.indexOf("blog.naver.com") > -1 ? "네이버 블로그"
+      : href.indexOf("instagram.com") > -1 ? "인스타그램" : "";
+    if (channel) {
+      track("contact_click", { channel: channel, click_section: place });
+    } else if (href.charAt(0) === "#") {
+      track("cta_click", { cta_name: link.textContent.trim().slice(0, 30), target_section: href.slice(1), click_section: place });
+    }
+  });
+
+  // 전후 비교 슬라이더: 슬라이더마다 처음 움직였을 때 한 번
+  document.querySelectorAll(".cmp").forEach(function (cmp) {
+    var input = cmp.querySelector("input");
+    var box = cmp.closest(".case");
+    var used = false;
+    input.addEventListener("input", function () {
+      if (used) return;
+      used = true;
+      var pressed = box ? box.querySelector(".pairs button[aria-pressed=true]") : null;
+      track("compare_slide", {
+        case_name: box ? box.querySelector("h3").textContent.replace(/\s+/g, " ").trim() : "첫 화면",
+        pair_name: pressed ? pressed.textContent.trim() : "현관문",
+      });
+    });
+  });
+
+  // 시공 사례 부위 선택
+  document.querySelectorAll(".case").forEach(function (box) {
+    var caseName = box.querySelector("h3").textContent.replace(/\s+/g, " ").trim();
+    box.querySelectorAll(".pairs button").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        track("case_pair_select", { case_name: caseName, pair_name: btn.textContent.trim() });
+      });
+    });
+  });
+
+  // 견적 문의 폼: 입력 시작, 보내기, 검증 실패
+  var form = document.querySelector("#quote-form");
+  if (form) {
+    var started = false;
+    form.addEventListener("focusin", function () {
+      if (started) return;
+      started = true;
+      track("quote_form_start");
+    });
+    form.addEventListener("submit", function () {
+      var data = new FormData(form);
+      var scope = data.getAll("scope");
+      if (!form.checkValidity()) {
+        track("quote_form_invalid");
+        return;
+      }
+      track("quote_form_submit", {
+        scope_list: scope,
+        scope_count: scope.length,
+        has_area: Boolean(String(data.get("area") || "").trim()),
+        message_length: String(data.get("message") || "").trim().length,
+      });
+    });
+  }
+})();
