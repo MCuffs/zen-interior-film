@@ -362,3 +362,57 @@ div.status { display: grid; gap: 12px; }
 .foot-bar .wrap + .wrap { margin-top: 22px; padding-top: 22px; border-top: 1px solid var(--line); }
 .biz { display: flex; flex-wrap: wrap; gap: 6px 22px; font-style: normal; font-size: 12.5px; line-height: 1.7; color: var(--dim); }
 .biz > span { white-space: normal; }
+
+/* 시공 사례 목록·글 (cases/) */
+.sub { padding-top: 72px; }
+.sub .head { background: rgba(255, 255, 255, 0.86); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); border-color: var(--line); animation: none; }
+.nav a[aria-current="page"] { color: var(--text); }
+.page-head { display: grid; gap: 20px; padding-block: clamp(48px, 7vw, 96px) clamp(36px, 5vw, 60px); }
+.page-head h1 { font-size: clamp(30px, 4.6vw, 58px); font-weight: 300; line-height: 1.24; letter-spacing: -0.04em; text-wrap: balance; }
+.crumb { display: flex; flex-wrap: wrap; gap: 8px; font-size: 13px; color: var(--dim); }
+.crumb a { transition: color .25s; }
+.crumb a:hover { color: var(--text); }
+.facts { display: grid; grid-template-columns: 84px 1fr; row-gap: 14px; font-size: 15px; padding-block: 24px; border-block: 1px solid var(--line); margin-top: 14px; }
+.facts dt { color: var(--dim); font-size: 13px; padding-top: 2px; }
+
+.cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(44px, 5vw, 72px) clamp(20px, 3vw, 44px); padding-bottom: var(--sec); }
+.card { display: grid; gap: 12px; align-content: start; }
+.card figure { overflow: hidden; background: var(--ink-3); aspect-ratio: 4 / 3; margin-bottom: 10px; }
+.card img { width: 100%; height: 100%; object-fit: cover; transition: transform 1.1s cubic-bezier(.2, .7, .2, 1); }
+.card:hover img { transform: scale(1.045); }
+.card h2 { font-size: clamp(20px, 2.1vw, 27px); font-weight: 400; line-height: 1.38; letter-spacing: -0.035em; }
+.card p { color: var(--mute); font-size: 15px; }
+.tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.tags span { font-size: 13px; padding: 5px 12px; border-radius: 99px; border: 1px solid var(--line); color: var(--mute); }
+
+.post { width: 100%; max-width: 860px; margin-inline: auto; padding-inline: var(--gut); padding-bottom: var(--sec); }
+.post section { margin-top: clamp(52px, 7vw, 88px); }
+.post h2 { font-size: clamp(22px, 2.5vw, 31px); font-weight: 400; line-height: 1.38; letter-spacing: -0.035em; margin-bottom: 18px; }
+.post section p { color: #3d3c39; max-width: 40em; }
+.post section p + p { margin-top: 14px; }
+.seq { list-style: none; counter-reset: seq; margin-block: 22px; border-top: 1px solid var(--line); max-width: 40em; }
+.seq li { counter-increment: seq; display: grid; grid-template-columns: 44px 1fr; align-items: baseline; padding: 13px 0; border-bottom: 1px solid var(--line); font-size: 15px; }
+.seq li::before { content: counter(seq, decimal-leading-zero); font-family: var(--f-mark); font-size: 10px; letter-spacing: 0.2em; color: var(--dim); }
+.shots { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 16px; margin-top: 30px; }
+.shots.one { grid-template-columns: minmax(0, 520px); }
+.shots.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.shots figcaption { margin-top: 10px; font-size: 13px; line-height: 1.6; color: var(--mute); }
+.still img { width: 100%; height: auto; aspect-ratio: 3 / 4; object-fit: cover; background: var(--ink-3); }
+.post-cta { display: grid; gap: 14px; margin-top: clamp(64px, 8vw, 104px); padding: clamp(28px, 4.4vw, 52px); background: var(--ink-2); }
+.post-cta h2 { margin: 6px 0 0; }
+.post-cta p { color: var(--mute); }
+.post-cta .cta { margin-top: 16px; }
+.post-nav { display: flex; flex-wrap: wrap; gap: 14px 28px; margin-top: 36px; font-size: 14px; color: var(--mute); }
+.post-nav a { border-bottom: 1px solid var(--line-2); padding-bottom: 3px; transition: color .25s, border-color .25s; }
+.post-nav a:hover { color: var(--text); border-color: var(--text); }
+.works-all { margin-top: clamp(28px, 4vw, 48px); padding-top: clamp(28px, 4vw, 48px); border-top: 1px solid var(--line); }
+
+@media (max-width: 960px) {
+  .nav a.keep { display: inline; }
+  .nav { gap: 18px; }
+  .shots.three { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 620px) {
+  .cards, .shots, .shots.three { grid-template-columns: minmax(0, 1fr); }
+  .head .mark span { display: none; }
+}

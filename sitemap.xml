@@ -2,11 +2,42 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
   <url>
     <loc>https://zenfilm.co.kr/</loc>
-    <lastmod>2026-12-02</lastmod>
+    <lastmod>2026-12-03</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
     <image:image><image:loc>https://zenfilm.co.kr/images/logo-wall.jpg</image:loc></image:image>
     <image:image><image:loc>https://zenfilm.co.kr/images/dt_02.jpg</image:loc></image:image>
     <image:image><image:loc>https://zenfilm.co.kr/images/gg_05.jpg</image:loc></image:image>
+  </url>
+  <url>
+    <loc>https://zenfilm.co.kr/cases/</loc>
+    <lastmod>2026-12-03</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://zenfilm.co.kr/cases/dongtan-woonam-firstville/</loc>
+    <lastmod>2026-12-03</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+    <image:image><image:loc>https://zenfilm.co.kr/images/dt_05.jpg</image:loc></image:image>
+    <image:image><image:loc>https://zenfilm.co.kr/images/dt_02.jpg</image:loc></image:image>
+    <image:image><image:loc>https://zenfilm.co.kr/images/dt_09.jpg</image:loc></image:image>
+    <image:image><image:loc>https://zenfilm.co.kr/images/dt_11.jpg</image:loc></image:image>
+    <image:image><image:loc>https://zenfilm.co.kr/images/dt_13.jpg</image:loc></image:image>
+    <image:image><image:loc>https://zenfilm.co.kr/images/dt_15.jpg</image:loc></image:image>
+    <image:image><image:loc>https://zenfilm.co.kr/images/dt_17.jpg</image:loc></image:image>
+    <image:image><image:loc>https://zenfilm.co.kr/images/dt_19.jpg</image:loc></image:image>
+    <image:image><image:loc>https://zenfilm.co.kr/images/dt_22.jpg</image:loc></image:image>
+    <image:image><image:loc>https://zenfilm.co.kr/images/dt_24.jpg</image:loc></image:image>
+  </url>
+  <url>
+    <loc>https://zenfilm.co.kr/cases/gwanggyo-ipark-sink/</loc>
+    <lastmod>2026-12-03</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+    <image:image><image:loc>https://zenfilm.co.kr/images/gg_02.jpg</image:loc></image:image>
+    <image:image><image:loc>https://zenfilm.co.kr/images/gg_05.jpg</image:loc></image:image>
+    <image:image><image:loc>https://zenfilm.co.kr/images/gg_09.jpg</image:loc></image:image>
   </url>
 </urlset>

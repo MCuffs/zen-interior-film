@@ -98,6 +98,9 @@
       track("contact_click", { channel: channel, click_section: place });
     } else if (href.charAt(0) === "#") {
       track("cta_click", { cta_name: link.textContent.trim().slice(0, 30), target_section: href.slice(1), click_section: place });
+    } else if (href.charAt(0) === "/") {
+      // 사이트 안의 다른 페이지(시공 사례 목록·글)로 이동
+      track("cta_click", { cta_name: link.textContent.replace(/\s+/g, " ").trim().slice(0, 30), target_section: href, click_section: place });
     }
   });
 
@@ -111,8 +114,8 @@
       used = true;
       var pressed = box ? box.querySelector(".pairs button[aria-pressed=true]") : null;
       track("compare_slide", {
-        case_name: box ? box.querySelector("h3").textContent.replace(/\s+/g, " ").trim() : "첫 화면",
-        pair_name: pressed ? pressed.textContent.trim() : "현관문",
+        case_name: box ? box.querySelector("h3").textContent.replace(/\s+/g, " ").trim() : (cmp.dataset.case || "첫 화면"),
+        pair_name: pressed ? pressed.textContent.trim() : (cmp.dataset.pair || "현관문"),
       });
     });
   });
