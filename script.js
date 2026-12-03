@@ -57,6 +57,20 @@ document.querySelectorAll(".case").forEach((box) => {
 
 // 견적 문의 폼: 작성 내용을 복사하고 카카오톡 채널 채팅을 연다
 const KAKAO_CHAT = "https://pf.kakao.com/_YtxosX/chat";
+// 화면이 앞에 있는 동안 바로 끝나는 복사. 성공 여부를 돌려준다.
+const copyNow = (text) => {
+  const box = document.createElement("textarea");
+  box.value = text;
+  box.setAttribute("readonly", "");
+  box.style.cssText = "position:fixed;top:0;left:0;opacity:0;font-size:16px;";
+  document.body.appendChild(box);
+  box.select();
+  box.setSelectionRange(0, text.length);
+  let ok = false;
+  try { ok = document.execCommand("copy"); } catch (error) { ok = false; }
+  box.remove();
+  return ok;
+};
 const form = document.querySelector("#quote-form");
 if (form) {
   const status = form.querySelector("#q-status");
@@ -89,15 +103,14 @@ if (form) {
       "문의 내용: " + data.get("message").trim(),
     ].filter(Boolean).join("\n");
     copyBox.value = text;
-    // 팝업 차단을 피하려고 복사보다 먼저, 누른 직후에 창을 연다
+    // 카카오톡이 열리면 이 화면이 뒤로 가서 복사가 거부된다.
+    // 그래서 누른 직후, 창을 열기 전에 복사를 먼저 끝낸다.
+    let copied = copyNow(text);
+    const pending = navigator.clipboard && navigator.clipboard.writeText
+      ? navigator.clipboard.writeText(text).then(() => true, () => false)
+      : Promise.resolve(false);
     const opened = window.open(KAKAO_CHAT, "_blank", "noopener");
-    let copied = false;
-    try {
-      await navigator.clipboard.writeText(text);
-      copied = true;
-    } catch (error) {
-      copied = false;
-    }
+    if (!copied) copied = await pending;
     say(
       (copied ? "문의 내용을 복사했습니다. " : "아래 내용을 길게 눌러 복사해 주세요. ") +
       "카카오톡 채팅창에 붙여넣고 사진을 함께 보내 주세요." +
