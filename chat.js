@@ -3,9 +3,16 @@
 (function () {
   var KAKAO = "https://pf.kakao.com/_YtxosX";
   var TEL = "tel:010-2301-5131";
+  // 빠른 상담 요청을 메일로 전달하는 폼 서비스(Web3Forms)의 접근 키. 화면에 노출돼도 되는 공개 키다.
+  var FORM_URL = "https://api.web3forms.com/submit";
+  var FORM_KEY = "0d780cbe-da31-426f-96c0-1e8db241ce55";
 
   // 선택지와 답. 답은 사이트에 적힌 내용만 쓴다.
   var TOPICS = [
+    {
+      key: "quick", label: "빠른 상담 요청", form: true,
+      text: ["이름과 전화번호를 남겨 주시면 확인 후 연락드리겠습니다."],
+    },
     {
       key: "quote", label: "견적을 받고 싶어요",
       text: ["시공할 공간의 사진 몇 장을 카카오톡 채널로 보내 주세요. 사진으로 현장 상태를 확인한 뒤 견적을 안내해 드립니다.", "시공 지역, 시공 부위, 희망 일정을 함께 적어 주세요."],
@@ -102,7 +109,12 @@
   panel.appendChild(log);
   panel.appendChild(foot);
   root.appendChild(panel);
-  root.appendChild(toggle);
+  var tip = el("button", "chat-tip", "빠른 상담 요청");
+  tip.type = "button";
+  var bar = el("div", "chat-bar");
+  if (FORM_KEY) bar.appendChild(tip);
+  bar.appendChild(toggle);
+  root.appendChild(bar);
   document.body.appendChild(root);
 
   var bubble = function (who) {
@@ -113,8 +125,8 @@
   var menu = function (skip) {
     var box = el("div", "chat-opts");
     TOPICS.forEach(function (topic) {
-      if (topic.key === skip) return;
-      var btn = el("button", "", topic.label);
+      if (topic.key === skip || (topic.form && (!FORM_KEY || sent))) return;
+      var btn = el("button", topic.form ? "fill" : "", topic.label);
       btn.type = "button";
       btn.addEventListener("click", function () { answer(topic, box); });
       box.appendChild(btn);
@@ -137,6 +149,12 @@
       box.appendChild(list);
     }
     (topic.after || []).forEach(function (line) { box.appendChild(el("p", "", line)); });
+    if (topic.form) {
+      box.classList.add("wide");
+      box.appendChild(quickForm(box));
+      scrollTo(mine);
+      return;
+    }
     if (topic.links) {
       var links = el("div", "chat-links");
       topic.links.forEach(function (link) {
@@ -153,6 +171,87 @@
     next.textContent = "다른 내용도 안내해 드릴까요?";
     menu(topic.key);
     scrollTo(mine);
+  };
+
+  // 빠른 상담 요청 폼: 이름과 전화번호를 받아 메일 알림으로 보낸다
+  var sent = false;
+  var field = function (label, input) {
+    var wrap = el("label", "chat-field");
+    wrap.appendChild(el("span", "", label));
+    wrap.appendChild(input);
+    return wrap;
+  };
+  var quickForm = function (box) {
+    var form = el("form", "chat-form");
+    form.noValidate = true;
+    var name = el("input"); name.type = "text"; name.name = "name"; name.required = true; name.autocomplete = "name"; name.placeholder = "홍길동"; name.maxLength = 30;
+    var phone = el("input"); phone.type = "tel"; phone.name = "phone"; phone.required = true; phone.autocomplete = "tel"; phone.inputMode = "tel"; phone.placeholder = "010-0000-0000"; phone.pattern = "[0-9\\-\\s]{9,13}";
+    // 사람 눈에는 보이지 않는 칸. 자동 입력 프로그램이 채우면 보내지 않는다.
+    var trap = el("input"); trap.type = "checkbox"; trap.name = "botcheck"; trap.tabIndex = -1; trap.className = "chat-trap"; trap.setAttribute("aria-hidden", "true");
+    var agree = el("label", "chat-agree");
+    var check = el("input"); check.type = "checkbox"; check.required = true;
+    var agreeText = el("span", "", "상담 연락을 위한 개인정보 수집·이용에 동의합니다.");
+    agreeText.appendChild(el("small", "", "수집 항목: 이름, 전화번호 · 이용 목적: 상담 연락 · 보유 기간: 상담 완료 시까지"));
+    agree.appendChild(check); agree.appendChild(agreeText);
+    var submit = el("button", "chat-send", "상담 요청 보내기"); submit.type = "submit";
+    var note = el("p", "chat-note"); note.setAttribute("role", "status"); note.hidden = true;
+    form.appendChild(field("이름", name));
+    form.appendChild(field("전화번호", phone));
+    form.appendChild(trap);
+    form.appendChild(agree);
+    form.appendChild(submit);
+    form.appendChild(note);
+    var say = function (text) { note.textContent = text; note.hidden = false; };
+    var started = false;
+    form.addEventListener("focusin", function () {
+      if (started) return;
+      started = true;
+      track("quick_request_start");
+    });
+    form.addEventListener("submit", function (event) {
+      event.preventDefault();
+      form.classList.add("tried");
+      if (!form.checkValidity()) {
+        say(!check.checked && name.validity.valid && phone.validity.valid ? "개인정보 수집·이용에 동의해 주세요." : "이름과 전화번호를 확인해 주세요.");
+        var first = form.querySelector("input:invalid");
+        if (first) first.focus();
+        return;
+      }
+      if (trap.checked) return;
+      submit.disabled = true;
+      submit.textContent = "보내는 중";
+      note.hidden = true;
+      fetch(FORM_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({
+          access_key: FORM_KEY,
+          subject: "[젠 인테리어 필름] 빠른 상담 요청",
+          from_name: "젠 인테리어 필름 웹사이트",
+          "이름": name.value.trim(),
+          "전화번호": phone.value.trim(),
+          "요청 페이지": location.pathname,
+        }),
+      }).then(function (res) { return res.json().then(function (data) { return res.ok && data.success; }); })
+        .then(function (ok) {
+          if (!ok) throw new Error("rejected");
+          sent = true;
+          track("quick_request_submit", { request_page: location.pathname });
+          form.remove();
+          box.appendChild(el("p", "chat-done", "상담 요청이 접수되었습니다. 확인 후 남겨 주신 번호로 연락드리겠습니다."));
+          var next = bubble("bot");
+          next.textContent = "다른 내용도 안내해 드릴까요?";
+          menu("quick");
+          scrollTo(box);
+        })
+        .catch(function () {
+          track("quick_request_fail");
+          submit.disabled = false;
+          submit.textContent = "상담 요청 보내기";
+          say("전송하지 못했습니다. 잠시 후 다시 시도하시거나 카카오톡·전화로 문의해 주세요.");
+        });
+    });
+    return form;
   };
 
   var started = false;
@@ -172,6 +271,13 @@
     track("chat_open");
   };
   toggle.addEventListener("click", function () { setOpen(panel.hidden); });
+  // 라벨을 누르면 창을 열고 바로 상담 요청 폼을 보여 준다
+  tip.addEventListener("click", function () {
+    setOpen(true);
+    if (sent || log.querySelector(".chat-form")) return;
+    var open = log.querySelector(".chat-opts:last-of-type");
+    answer(TOPICS[0], open && open === log.lastElementChild ? open : null);
+  });
   close.addEventListener("click", function () { setOpen(false); toggle.focus(); });
   document.addEventListener("keydown", function (event) {
     if (event.key === "Escape" && !panel.hidden) { setOpen(false); toggle.focus(); }
