@@ -207,8 +207,9 @@
   // 입력 요약: 첫 클릭 직후, 10초 경과, 페이지를 떠날 때 한 번씩 보낸다.
   var profileSent = {};
   sendProfile = function (trigger) {
-    if (profileSent[trigger]) return;
-    profileSent[trigger] = true;
+    // 페이지 이탈은 탭을 오갈 때마다 생길 수 있어 세 번까지, 나머지는 한 번만 보낸다
+    profileSent[trigger] = (profileSent[trigger] || 0) + 1;
+    if (profileSent[trigger] > (trigger === "페이지 이탈" ? 3 : 1)) return;
     var data = profile();
     data.profile_trigger = trigger;
     track("input_profile", data);
