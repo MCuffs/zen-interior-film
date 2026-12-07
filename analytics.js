@@ -55,8 +55,120 @@
   window.addEventListener("mousemove", function () { pointerMoves += 1; }, { passive: true });
   window.addEventListener("touchmove", function () { pointerMoves += 1; }, { passive: true });
   window.addEventListener("scroll", function () { scrollCount += 1; }, { passive: true });
+  // 정밀 입력 단서: 사람이 직접 조작할 때와 프로그램이 조작할 때 달라지는 값들.
+  // 좌표나 입력 내용 자체는 보내지 않고, 횟수·거리·간격 같은 요약값만 보낸다.
+  var inp = {
+    mv: 0, path: 0, maxJump: 0, lastX: null, lastY: null, lastMoveAt: 0, gapSum: 0, gapSq: 0,
+    segX: null, segY: null, segPath: 0,
+    wheel: 0, wheelDeltas: {}, wheelMode: -1, key: 0, touch: 0, lastInputAt: 0, scrollNoInput: 0,
+    clicks: 0, downAt: 0, downUp: -1, moveGap: -1, straight: -1, sameXY: null, centerDist: -1, centerRatio: -1, trusted: null
+  };
+  var nowMs = function () { return (window.performance && performance.now) ? performance.now() : Date.now(); };
+  var dist = function (ax, ay, bx, by) { return Math.sqrt((ax - bx) * (ax - bx) + (ay - by) * (ay - by)); };
+  window.addEventListener("mousemove", function (e) {
+    var t = nowMs();
+    if (inp.lastX !== null) {
+      var d = dist(e.clientX, e.clientY, inp.lastX, inp.lastY);
+      var gap = t - inp.lastMoveAt;
+      inp.path += d; inp.segPath += d; inp.gapSum += gap; inp.gapSq += gap * gap;
+      if (d > inp.maxJump) inp.maxJump = d;
+    } else { inp.segX = e.clientX; inp.segY = e.clientY; }
+    inp.lastX = e.clientX; inp.lastY = e.clientY; inp.lastMoveAt = t; inp.lastInputAt = t; inp.mv += 1;
+  }, { passive: true, capture: true });
+  window.addEventListener("wheel", function (e) {
+    var k = String(Math.round(Math.abs(e.deltaY)));
+    inp.wheel += 1; inp.wheelDeltas[k] = (inp.wheelDeltas[k] || 0) + 1; inp.wheelMode = e.deltaMode; inp.lastInputAt = nowMs();
+  }, { passive: true, capture: true });
+  window.addEventListener("keydown", function () { inp.key += 1; inp.lastInputAt = nowMs(); }, { passive: true, capture: true });
+  window.addEventListener("touchstart", function () { inp.touch += 1; inp.lastInputAt = nowMs(); }, { passive: true, capture: true });
+  window.addEventListener("touchmove", function () { inp.lastInputAt = nowMs(); }, { passive: true, capture: true });
+  // 직전 1초 안에 아무 입력도 없었는데 화면이 움직이면 프로그램이 스크롤한 것으로 센다
+  window.addEventListener("scroll", function () { if (nowMs() - inp.lastInputAt > 1000) inp.scrollNoInput += 1; }, { passive: true });
+  window.addEventListener("mousedown", function (e) {
+    var t = nowMs();
+    inp.downAt = t;
+    inp.moveGap = inp.lastMoveAt ? Math.round(t - inp.lastMoveAt) : -1;
+    inp.straight = (inp.segPath > 0 && inp.segX !== null) ? Math.round(100 * dist(e.clientX, e.clientY, inp.segX, inp.segY) / inp.segPath) / 100 : -1;
+    inp.lastInputAt = t;
+  }, { passive: true, capture: true });
+  window.addEventListener("mouseup", function () { if (inp.downAt) inp.downUp = Math.round(nowMs() - inp.downAt); }, { passive: true, capture: true });
+  var firstClickProfiled = false;
+  window.addEventListener("click", function (e) {
+    inp.clicks += 1; inp.trusted = e.isTrusted !== false;
+    inp.sameXY = (e.screenX === e.clientX && e.screenY === e.clientY);
+    try {
+      var el = (e.target && e.target.closest) ? (e.target.closest("a,button,input,label,[role=button]") || e.target) : null;
+      if (el && el.getBoundingClientRect) {
+        var r = el.getBoundingClientRect();
+        var half = Math.sqrt(r.width * r.width + r.height * r.height) / 2;
+        inp.centerDist = Math.round(dist(e.clientX, e.clientY, r.left + r.width / 2, r.top + r.height / 2) * 10) / 10;
+        inp.centerRatio = half ? Math.round(100 * inp.centerDist / half) / 100 : -1;
+      }
+    } catch (error) { inp.centerDist = -1; }
+    inp.segX = e.clientX; inp.segY = e.clientY; inp.segPath = 0;
+    if (!firstClickProfiled) { firstClickProfiled = true; setTimeout(function () { sendProfile("첫 클릭"); }, 0); }
+  }, { passive: true, capture: true });
+
+  // 페이지에 바깥 프로그램이 끼워 넣은 요소: 브라우저 확장이나 조작 도구가 남기는 흔적
+  var foreignNodes = [];
+  try {
+    var describe = function (n) {
+      return (n.tagName || "").toLowerCase() + (n.id ? "#" + n.id : "") + (typeof n.className === "string" && n.className ? "." + n.className.split(/\s+/).slice(0, 2).join(".") : "");
+    };
+    var watcher = new MutationObserver(function (list) {
+      list.forEach(function (m) {
+        Array.prototype.forEach.call(m.addedNodes, function (n) {
+          if (n.nodeType === 1 && foreignNodes.length < 6) foreignNodes.push(describe(n).slice(0, 48));
+        });
+      });
+    });
+    watcher.observe(document.documentElement, { childList: true });
+    if (document.body) watcher.observe(document.body, { childList: true });
+  } catch (error) { foreignNodes = []; }
+  var attrNames = function (el) {
+    try { return Array.prototype.map.call(el.attributes, function (a) { return a.name; }).join(",").slice(0, 120); } catch (error) { return ""; }
+  };
+
+  // 원격 조작 통로(CDP)가 열려 있으면 콘솔에 넘긴 객체의 속성을 읽어 간다
+  var cdpProbe = false;
+  try {
+    var bait = new Error("probe");
+    Object.defineProperty(bait, "stack", { get: function () { cdpProbe = true; return ""; } });
+    if (window.console && console.debug) console.debug(bait);
+  } catch (error) { cdpProbe = false; }
+
+  var profile = function () {
+    var kinds = Object.keys(inp.wheelDeltas), top = "", topN = 0;
+    kinds.forEach(function (k) { if (inp.wheelDeltas[k] > topN) { topN = inp.wheelDeltas[k]; top = k; } });
+    var n = Math.max(inp.mv - 1, 0), gapAvg = n ? inp.gapSum / n : 0;
+    var gapSd = n ? Math.sqrt(Math.max(inp.gapSq / n - gapAvg * gapAvg, 0)) : 0;
+    var uaBrands = "";
+    try { uaBrands = (navigator.userAgentData && navigator.userAgentData.brands || []).map(function (b) { return b.brand; }).join("|").slice(0, 100); } catch (error) { uaBrands = ""; }
+    return {
+      mouse_events: inp.mv, mouse_path_px: Math.round(inp.path), mouse_max_jump_px: Math.round(inp.maxJump),
+      mouse_step_avg_px: n ? Math.round(10 * inp.path / n) / 10 : 0,
+      mouse_gap_avg_ms: Math.round(gapAvg), mouse_gap_sd_ms: Math.round(gapSd),
+      wheel_events: inp.wheel, wheel_delta_kinds: kinds.length, wheel_delta_top: top ? Number(top) : 0, wheel_delta_mode: inp.wheelMode,
+      scroll_no_input: inp.scrollNoInput, key_events: inp.key, touch_events: inp.touch,
+      click_count: inp.clicks, click_down_up_ms: inp.downUp, click_move_gap_ms: inp.moveGap, click_straightness: inp.straight,
+      click_center_dist_px: inp.centerDist, click_center_ratio: inp.centerRatio,
+      click_screen_same: inp.sameXY === true, click_trusted: inp.trusted !== false,
+      has_focus: document.hasFocus ? document.hasFocus() : true, visibility: document.visibilityState || "",
+      dpr: window.devicePixelRatio || 1, inner_w: window.innerWidth, inner_h: window.innerHeight, outer_w: window.outerWidth, outer_h: window.outerHeight,
+      avail_w: screen.availWidth, avail_h: screen.availHeight, color_depth: screen.colorDepth,
+      plugin_count: navigator.plugins ? navigator.plugins.length : -1, language_list: (navigator.languages || []).join(",").slice(0, 60), ua_brands: uaBrands,
+      foreign_node_count: foreignNodes.length, foreign_nodes: foreignNodes.join(" "),
+      html_attrs: attrNames(document.documentElement), body_attrs: document.body ? attrNames(document.body) : "",
+      cdp_probe: cdpProbe
+    };
+  };
+  var sendProfile = function () {};
+
   var behavior = function () {
-    return { ms_since_load: Date.now() - loadedAt, pointer_moves: pointerMoves, scroll_count: scrollCount };
+    return {
+      ms_since_load: Date.now() - loadedAt, pointer_moves: pointerMoves, scroll_count: scrollCount,
+      mouse_path_px: Math.round(inp.path), click_down_up_ms: inp.downUp, click_move_gap_ms: inp.moveGap, click_center_ratio: inp.centerRatio
+    };
   };
 
   ta.init({
@@ -92,6 +204,19 @@
       ta.track(name, merged);
     } catch (error) { /* 수집 실패가 화면 동작을 막지 않게 한다 */ }
   };
+  // 입력 요약: 첫 클릭 직후, 10초 경과, 페이지를 떠날 때 한 번씩 보낸다.
+  var profileSent = {};
+  sendProfile = function (trigger) {
+    if (profileSent[trigger]) return;
+    profileSent[trigger] = true;
+    var data = profile();
+    data.profile_trigger = trigger;
+    track("input_profile", data);
+  };
+  setTimeout(function () { sendProfile("10초 경과"); }, 10000);
+  document.addEventListener("visibilitychange", function () { if (document.visibilityState === "hidden") sendProfile("페이지 이탈"); });
+  window.addEventListener("pagehide", function () { sendProfile("페이지 이탈"); });
+
   // 첫 행동: 클릭·터치·키 입력 중 가장 먼저 일어난 것을 한 번 기록한다.
   ["pointerdown", "keydown"].forEach(function (type) {
     window.addEventListener(type, function (event) {
