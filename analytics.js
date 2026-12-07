@@ -34,6 +34,31 @@
     isInternal = localStorage.getItem("zen_internal") === "1" || query.get("check") === "1";
   } catch (error) { isInternal = false; }
 
+  // 기기 단서: 서버에서 띄운 브라우저(AI 에이전트 등)는 실제 그래픽카드가 없어 가상 장치 이름이 나온다.
+  // 개인을 식별하는 값이 아니라 기기 종류를 가늠하는 값만 본다.
+  var gpuRenderer = "";
+  try {
+    var canvas = document.createElement("canvas");
+    var gl = canvas.getContext("webgl") || canvas.getContext("experimental-webgl");
+    if (gl) {
+      var info = gl.getExtension("WEBGL_debug_renderer_info");
+      gpuRenderer = String(info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER) || "").slice(0, 120);
+    } else {
+      gpuRenderer = "webgl 없음";
+    }
+  } catch (error) { gpuRenderer = "확인 실패"; }
+  var gpuVirtual = /swiftshader|llvmpipe|softpipe|basic render|software|virtualbox|vmware|parallels|mesa offscreen/i.test(gpuRenderer);
+
+  // 행동 단서: 사람은 클릭 전에 포인터를 움직이고 스크롤을 여러 번 한다.
+  var loadedAt = Date.now();
+  var pointerMoves = 0, scrollCount = 0, firstInteractionSent = false;
+  window.addEventListener("mousemove", function () { pointerMoves += 1; }, { passive: true });
+  window.addEventListener("touchmove", function () { pointerMoves += 1; }, { passive: true });
+  window.addEventListener("scroll", function () { scrollCount += 1; }, { passive: true });
+  var behavior = function () {
+    return { ms_since_load: Date.now() - loadedAt, pointer_moves: pointerMoves, scroll_count: scrollCount };
+  };
+
   ta.init({
     appId: "bf3cbe2924d54178ac5f9b6fe100a98f",
     serverUrl: "https://ae-demo-receiver.thinkingai.io",
@@ -47,6 +72,11 @@
       browser_timezone: timeZone,
       timezone_region: region,
       is_internal: isInternal,
+      gpu_renderer: gpuRenderer,
+      gpu_virtual: gpuVirtual,
+      cpu_cores: navigator.hardwareConcurrency || 0,
+      device_memory_gb: navigator.deviceMemory || 0,
+      max_touch_points: navigator.maxTouchPoints || 0,
       env: (host === "localhost" || host === "127.0.0.1") ? "로컬 테스트" : "운영",
     },
     showLog: false,
@@ -56,8 +86,24 @@
   ta.quick("autoTrack");
 
   var track = function (name, props) {
-    try { ta.track(name, props || {}); } catch (error) { /* 수집 실패가 화면 동작을 막지 않게 한다 */ }
+    try {
+      var merged = behavior();
+      for (var key in (props || {})) merged[key] = props[key];
+      ta.track(name, merged);
+    } catch (error) { /* 수집 실패가 화면 동작을 막지 않게 한다 */ }
   };
+  // 첫 행동: 클릭·터치·키 입력 중 가장 먼저 일어난 것을 한 번 기록한다.
+  ["pointerdown", "keydown"].forEach(function (type) {
+    window.addEventListener(type, function (event) {
+      if (firstInteractionSent) return;
+      firstInteractionSent = true;
+      track("first_interaction", {
+        interaction_type: type === "keydown" ? "키 입력" : (event.pointerType === "touch" ? "터치" : "클릭"),
+        is_trusted: event.isTrusted !== false,
+      });
+    }, { capture: true, passive: true });
+  });
+
   var sectionOf = function (el) {
     var sec = el.closest("section[id], section, header, footer, nav");
     if (!sec) return "기타";
